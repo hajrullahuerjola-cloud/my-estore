@@ -1,0 +1,189 @@
+import React from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Trash2, Plus, Minus, ArrowLeft, CreditCard } from 'lucide-react';
+import { CartItem } from '../types';
+
+interface CartPageProps {
+  cartItems: CartItem[];
+  onUpdateQuantity: (productId: string, delta: number) => void;
+  onRemoveItem: (productId: string) => void;
+  onNavigate: (view: 'estore' | 'checkout') => void;
+}
+
+export const CartPage: React.FC<CartPageProps> = ({
+  cartItems,
+  onUpdateQuantity,
+  onRemoveItem,
+  onNavigate,
+}) => {
+  const subtotal = cartItems.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const shipping = subtotal > 150 ? 0 : subtotal > 0 ? 15.0 : 0;
+  const total = subtotal + shipping;
+
+  if (cartItems.length === 0) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-20 text-center flex flex-col items-center justify-center">
+        <div className="bg-[#F2F1EE] p-6 rounded-full border border-black/5 mb-6">
+          <Trash2 className="w-8 h-8 text-[#1A1A1A]/60" />
+        </div>
+        <h2 className="font-serif italic text-2xl text-[#1A1A1A] mb-2">Your selection is empty</h2>
+        <p className="text-neutral-500 text-xs mb-8 max-w-sm leading-relaxed">
+          Looks like you haven't added anything to your cart yet. Head back to our catalog and find something you love.
+        </p>
+        <button
+          onClick={() => onNavigate('estore')}
+          className="border border-black py-3 px-8 text-[11px] uppercase tracking-widest hover:bg-black hover:text-white transition-colors cursor-pointer flex items-center gap-2"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to Catalog</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-12 md:px-8">
+      <h1 className="text-4xl md:text-5xl font-serif leading-none tracking-tight text-[#1A1A1A] mb-12 pb-4 border-b border-black/10">
+        Your Selection
+      </h1>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        {/* Cart Items List (Col span 7) */}
+        <div className="lg:col-span-7 space-y-0 divide-y divide-black/10">
+          <AnimatePresence mode="popLayout">
+            {cartItems.map((item) => (
+              <motion.div
+                key={item.product.id}
+                layout
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 py-6 bg-transparent"
+                id={`cart-item-${item.product.id}`}
+              >
+                {/* Product Detail Group */}
+                <div className="flex items-center gap-6 flex-1">
+                  <div className="bg-[#E8E7E3] w-20 h-24 overflow-hidden flex-shrink-0 flex items-center justify-center border border-black/5">
+                    <img
+                      src={item.product.image}
+                      alt={item.product.name}
+                      referrerPolicy="no-referrer"
+                      className="object-cover w-full h-full mix-blend-multiply"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-sans font-medium text-[#1A1A1A] text-sm">
+                      {item.product.name}
+                    </h3>
+                    <p className="text-neutral-400 text-[9px] uppercase tracking-wider mt-1 mb-2">
+                      {item.product.category}
+                    </p>
+                    <span className="font-serif italic text-xs text-[#1A1A1A]">
+                      ${item.product.price.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Controls (Qty & Delete) */}
+                <div className="flex items-center justify-between w-full sm:w-auto gap-6 sm:justify-end border-t sm:border-t-0 pt-4 sm:pt-0 border-black/5">
+                  {/* Quantity selector */}
+                  <div className="flex items-center border border-black/10 p-1 bg-[#F2F1EE]">
+                    <button
+                      onClick={() => onUpdateQuantity(item.product.id, -1)}
+                      disabled={item.quantity <= 1}
+                      className="px-2 py-1 text-xs text-neutral-500 hover:text-black disabled:opacity-30 cursor-pointer"
+                      id={`dec-qty-${item.product.id}`}
+                    >
+                      -
+                    </button>
+                    <span className="text-xs font-mono font-medium w-8 text-center text-[#1A1A1A]">
+                      {item.quantity}
+                    </span>
+                    <button
+                      onClick={() => onUpdateQuantity(item.product.id, 1)}
+                      className="px-2 py-1 text-xs text-neutral-500 hover:text-black cursor-pointer"
+                      id={`inc-qty-${item.product.id}`}
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  {/* Subtotal & Delete */}
+                  <div className="flex items-center gap-6">
+                    <span className="font-serif italic text-sm text-[#1A1A1A] min-w-[70px] text-right">
+                      ${(item.product.price * item.quantity).toFixed(2)}
+                    </span>
+                    <button
+                      onClick={() => onRemoveItem(item.product.id)}
+                      id={`remove-item-${item.product.id}`}
+                      className="p-2 border border-black/10 hover:border-black hover:bg-black hover:text-white text-neutral-500 transition-colors cursor-pointer text-xs uppercase tracking-widest"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+
+          <div className="pt-8">
+            <button
+              onClick={() => onNavigate('estore')}
+              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#1A1A1A] hover:underline"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Continue Cataloging</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Order Summary Sidebar (Col span 5) */}
+        <div className="lg:col-span-5">
+          <div className="bg-[#F2F1EE] border border-black/10 p-8 sticky top-28 space-y-6">
+            <h2 className="text-xs uppercase tracking-widest font-bold border-b border-black/10 pb-4">
+              Selection Summary
+            </h2>
+
+            {/* Calculations */}
+            <div className="space-y-4 pb-6 border-b border-black/10">
+              <div className="flex justify-between items-center text-xs">
+                <span className="opacity-60">Subtotal</span>
+                <span className="font-serif italic">
+                  ${subtotal.toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className="opacity-60">Shipping</span>
+                <span className="font-serif italic">
+                  {shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}
+                </span>
+              </div>
+              {shipping > 0 && (
+                <p className="text-[10px] text-neutral-500 leading-normal bg-[#FAF9F6] p-3 border border-black/5">
+                  💡 Add <span className="font-bold text-neutral-700">${(150 - subtotal).toFixed(2)}</span> more to unlock FREE shipping!
+                </p>
+              )}
+            </div>
+
+            {/* Total */}
+            <div className="flex justify-between items-end py-2">
+              <span className="text-sm font-medium">Total</span>
+              <span className="text-2xl font-serif italic text-[#1A1A1A]">
+                ${total.toFixed(2)}
+              </span>
+            </div>
+
+            {/* Checkout CTA */}
+            <button
+              onClick={() => onNavigate('checkout')}
+              id="cart-checkout-cta"
+              className="w-full bg-black hover:opacity-90 text-white font-medium py-4 text-xs uppercase tracking-[0.2em] transition-opacity cursor-pointer"
+            >
+              Proceed to Checkout
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
